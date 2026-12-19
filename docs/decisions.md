@@ -1,0 +1,229 @@
+# Miam — tech decisions
+
+A record of what we chose, why, what else we considered, and when we'd revisit it.
+This is a lightweight form of **Architecture Decision Records (ADRs)**: when a decision
+changes, add a new dated entry instead of rewriting history.
+
+_Last updated: 2026-12-19 (D13–D15 added)_
+
+## Summary
+
+| Layer          | Choice                                                                            |
+| -------------- | --------------------------------------------------------------------------------- |
+| Frontend       | React + TypeScript, Vite, Tailwind CSS (mobile-first)                             |
+| Server state   | TanStack Query                                                                    |
+| Backend        | Node 26 LTS + TypeScript, Fastify                                                 |
+| Validation     | Fastify's built-in JSON Schema validation; schemas and types written with TypeBox |
+| Config         | `@fastify/env` (env vars validated with JSON Schema)                              |
+| Data access    | Drizzle ORM + drizzle-kit migrations                                              |
+| Database       | PostgreSQL (Docker Compose locally, managed in production)                        |
+| Auth           | **Deferred to Phase 3.** Then: `@node-rs/argon2` + sessions + `@fastify/cookie`   |
+| Tests          | Vitest everywhere; React Testing Library; real Postgres test database for the API |
+| Tooling        | pnpm workspaces, asdf, ESLint + Prettier, Git + GitHub, GitHub Actions CI         |
+| Hosting        | Managed host + managed Postgres, chosen in Phase 3 with auth (not before)         |
+| Adding recipes | Copy-paste / typing into a structured form + ingredient-line parser. No scraping. |
+| Scope (now)    | One default kitchen; recipes, cook log, staples. Everything else later.           |
+| Shared code    | `packages/shared`: TypeBox schemas and types used by both `api` and `web`         |
+
+---
+
+## D1. Backend language: Node + TypeScript (not Python)
+
+- **Decision:** Node (LTS) with TypeScript for the API.
+- **Why:** one language across the whole repo; types can be shared between API and web;
+  faster progress given strong existing JavaScript experience.
+- **Alternatives:** Python + FastAPI (better ingredient-parsing and recipe-scraping
+  libraries; would have meant learning a new language).
+- **Trade-off accepted:** JS ingredient-parsing libraries are thinner, so we may write more
+  of the Phase 1 parser ourselves.
+- **Revisit if:** parsing or data work becomes much harder than expected in TS.
+
+## D2. Node version: 26 LTS, managed with asdf
+
+- **Decision:** pin Node 26 LTS ("Lithium", Active LTS since Oct 2026) in `.tool-versions`.
+  Node 24 is in maintenance (security fixes only), so a new project starts on 26.
+- **Why:** LTS (even-numbered) releases get ~3 years of fixes and are what hosts and CI run.
+  Odd releases (like 25) are short-lived. Check status at nodejs.org/en/about/previous-releases. Pinning keeps laptop, CI and production identical.
+- **Alternatives:** nvm, mise, Volta.
+
+## D3. Web framework: Fastify
+
+- **Decision:** Fastify.
+- **Why:** native async/await error handling; request validation built in via JSON Schema;
+  plugins with encapsulation (e.g. only kitchen routes get `request.kitchen`), which is how
+  we'll enforce kitchen isolation; good TypeScript support.
+- **Alternatives:** Express (older, no built-in validation, more assembly required),
+  Hono (great, but aimed at edge runtimes).
+
+## D4. Validation: Fastify JSON Schema + TypeBox (no Zod)
+
+- **Decision:** use Fastify's built-in validation (JSON Schema, run by Ajv). Write schemas
+  with **TypeBox**, which produces plain JSON Schema _and_ the matching TypeScript type.
+- **Why:** Fastify already validates requests, so Zod would duplicate that job. Plain JSON
+  Schema alone leaves `request.body` untyped; TypeBox fixes that with one small library and
+  is Fastify's own recommendation.
+- **Alternatives:** Zod + `fastify-type-provider-zod` (second validation system);
+  plain JSON Schema + `json-schema-to-ts` (verbose); JSON Schema + hand-written interfaces
+  (can silently drift apart).
+- **Consequence:** env config uses `@fastify/env` (JSON Schema) instead of Zod. Frontend
+  forms use HTML validation attributes plus the API's error responses.
+
+## D5. Data access: Drizzle ORM + drizzle-kit
+
+- **Decision:** Drizzle for queries; drizzle-kit to generate and run migrations.
+- **Why:** tables defined in TypeScript give fully typed query results; queries read like
+  SQL, so SQL skills transfer; one call = one predictable SQL statement; migrations are
+  generated from schema changes, so models and database can't silently diverge; raw
+  `sql` is available for complex queries (e.g. "% of ingredients on hand").
+- **Alternatives:** Sequelize (JS-first, weaker types, hand-written migrations, hides SQL),
+  Prisma (easy, but its own schema language and query style), raw SQL with the `postgres`
+  driver (most SQL learning, but untyped results and DIY migrations).
+
+## D6. Database: PostgreSQL
+
+- **Decision:** Postgres 16+, run with Docker Compose locally, managed in production.
+- **Why:** reliable relational database; good fit for kitchens / recipes / ingredients;
+  Docker gives everyone the same version and an easy reset.
+
+## D7. Frontend: React + TypeScript + Vite + Tailwind CSS
+
+- **Decision:** React with TypeScript, built with Vite, styled with Tailwind.
+- **Why Vite:** instant dev server and fast production builds; Create React App is
+  unmaintained.
+- **Why Tailwind:** mobile-first by default (unprefixed classes = phone, `md:` / `lg:` =
+  bigger screens); a fixed scale for spacing, colours and type keeps the app consistent
+  without a designer; no class naming and no dead CSS.
+- **Trade-off accepted:** long `className` strings; less practice writing raw CSS.
+- **Alternatives:** CSS Modules (more real CSS practice), plain CSS.
+
+## D8. Server state: TanStack Query
+
+**Server state** is data the server owns (recipes, pantry, plan). The browser only holds a
+copy, which can go stale. TanStack Query manages that copy: caching, de-duplication,
+refetching, retries and invalidation.
+
+- **Decision:** use TanStack Query from the start, with all requests going through one
+  small `fetch` wrapper (`web/src/api.ts`).
+- **Key advantage:**
+
+  > **A whole category of bugs disappears because data is stored by key, not in one shared
+  > variable.** `['recipe', 5]` and `['recipe', 6]` are separate cache entries, so a slow
+  > response for recipe 5 can never overwrite the screen for recipe 6.
+
+- **Comparison:**
+
+  | Situation                 | Plain fetch + useState                   | TanStack Query        |
+  | ------------------------- | ---------------------------------------- | --------------------- |
+  | Load data on one screen   | Fine, a bit longer                       | Shorter               |
+  | Come back to a page       | Spinner again, or build a cache          | Instant from cache    |
+  | Two components, same data | Duplicate requests, or Context providers | Same key, one request |
+  | Update after a change     | Pass refresh callbacks around            | `invalidateQueries`   |
+  | Fast switching (race)     | Bug unless you add a cancel flag         | Can't happen          |
+  | Someone else changed data | Add focus/online listeners yourself      | Built in              |
+  | Flaky network             | Write retry logic                        | Built in              |
+
+- **Works with bad kitchen Wi-Fi:** when a background refetch fails, the cached data stays
+  available. We show the saved list with a small warning instead of replacing everything
+  with "Something went wrong". In a kitchen with bad Wi-Fi, that's the difference between
+  still being able to read your recipe and not.
+- **Alternatives:** plain `fetch` + `useState`/`useEffect` (considered and rejected for the
+  reasons above), SWR (simpler, weaker mutations), RTK Query (needs Redux), React Router
+  loaders (less complete caching).
+
+## D9. Authentication: deferred
+
+- **Decision:** build the app **without login first**. Add sign up / log in / invites in a
+  later phase (Phase 3, "Accounts & deploy").
+- **Why:** keep the early app simple and focus on the recipe features.
+- **Guardrails so adding auth later stays a contained change:**
+  1. **`kitchen_id` on every kitchen table from day one.** One default kitchen is seeded.
+  2. **A `currentKitchen` Fastify plugin** provides the kitchen to routes. For now it
+     returns the default kitchen; later it will read it from the session. Routes and
+     queries don't change.
+  3. **Kitchen-isolation tests are written from the start** (two kitchens in the test DB),
+     so nothing can quietly depend on there being only one kitchen.
+  4. **User fields such as `created_by` / `cooked_by` are nullable** until users exist.
+  5. **No public deployment until auth exists.** Without login, anyone with the URL could
+     read and change our data. Until then we run it locally and open it on our phones over
+     home Wi-Fi.
+- **Planned design (when we add it):** Argon2 password hashing via `@node-rs/argon2`
+  (never hand-rolled); server-side `session` table; session id in an `HttpOnly`, `Secure`,
+  `SameSite=Lax` cookie via `@fastify/cookie`; logging out deletes the session row.
+  Chosen over JWT because sessions can truly be revoked and are simpler for a single app.
+
+## D10. Tests: Vitest + React Testing Library + real Postgres
+
+- **Decision:** Vitest as the single test runner; React Testing Library for components;
+  API tests run against a real Postgres test database, each test in a transaction that is
+  rolled back.
+- **Why Vitest:** shares Vite's config, so TypeScript and ESM just work; Jest-compatible API
+  (`describe`, `it`, `expect`, `vi.fn()`); fast watch mode; one runner for the whole repo.
+- **Why a real database:** fakes would miss exactly the bugs we care about, such as a query
+  that forgets the `kitchen_id` filter.
+- **Alternatives:** Jest (needs extra TS/ESM setup), Mocha (bring your own assertions and
+  mocks). React Testing Library isn't an alternative: it runs _inside_ the runner.
+
+## D11. Tooling: pnpm workspaces, ESLint + Prettier, GitHub Actions
+
+- **pnpm over npm:** stores each package once and links it (faster, less disk); strict —
+  code can only import what its own `package.json` lists; first-class workspaces for
+  `api`, `web` and `packages/shared`.
+- **ESLint + Prettier:** linter catches bugs, formatter ends style debates.
+- **GitHub Actions CI:** lint, typecheck and tests on every push, on a clean machine.
+
+## D12. Hosting: managed host + managed Postgres (decide with auth)
+
+- **Decision:** compare Render, Fly.io and Railway when we reach Phase 3 (auth + deploy).
+- **Why later:** no public deploy before login exists (see D9).
+
+## D13. Scope: start small (one kitchen, recipes, cook log, staples)
+
+- **Decision:** the first version covers only four needs:
+  1. one seeded **default kitchen**;
+  2. a **recipe library** (add by paste/typing, view, edit, tags, search);
+  3. a **daily cook log** ("what did we cook");
+  4. a **staples list** ("what we generally need at home").
+- **Tables now:** `kitchen`, `recipe`, `ingredient`, `recipe_ingredient`, `cook_log`.
+- **Later, in order:** accounts + invites + deploy (Phase 3), pantry (4), meal plan and
+  shopping list (5), nutrition (6), add-ons (7).
+- **Why:** get something we use every day quickly; each later feature builds on these tables.
+- **Kept for the future:** `kitchen_id` on every table, so users and more kitchens slot in
+  without reshaping data.
+
+## D14. Adding recipes: paste into a structured form, no scraping (for now)
+
+- **Decision:** recipes are copy-pasted or typed. The app gives structure: a form with
+  title, source link, source type, servings, tags, an **Ingredients** box (one per line) and
+  a **Steps** box (one per line). An **ingredient-line parser** turns each line into
+  quantity / unit / ingredient / note for review; lines it can't parse are kept as-is.
+- **Source link is still saved** (never fetched), so link import can use it later.
+- **Why:** scraping is the least reliable part of the app — Instagram has no usable API,
+  YouTube needs an API key and only gives the description, and websites vary. Paste works
+  for every source today.
+- **Researched options for later (Phase 7):**
+  - Websites: read schema.org `Recipe` JSON-LD with `fetch` + `cheerio` (no well-maintained
+    JS equivalent of Python's `recipe-scrapers`); `metascraper` for title/image fallback.
+  - YouTube: official YouTube Data API v3 (`videos.list` → title, description).
+    `youtubei.js` works without a key but is unofficial and can break.
+  - Instagram: no reliable way — always paste the caption (or share-to-app / AI import).
+- **Design hook:** one interface, `import(input) -> RecipeDraft` (strategy pattern), so a
+  link importer or AI importer plugs in later without changing the form.
+
+## D15. Staples are computed from what we actually cook
+
+- **Decision:** "what we generally need at home" is a **query, not a table**:
+  `cook_log → recipe_ingredient → ingredient`, grouped and counted over a time window
+  (e.g. last 30 days).
+- **Why:** reflects real use. Counting every saved recipe would over-weight recipes we
+  saved once and never made.
+- **Alternatives:** count across all saved recipes; show both side by side.
+- **Bonus:** good SQL practice (`JOIN`, `GROUP BY`, `COUNT`, date filters), and the first step
+  towards the pantry and shopping list.
+
+## D16. TypeScript pinned to 6.0.x (not 7 yet)
+
+- **Decision:** `typescript@~6.0.3` (patch updates only).
+- **Why:** TypeScript 7 (the Go-native compiler) changed the API that tools use to read
+  code. `typescript-eslint` 8.x supports `>=4.8.4 <6.1.0`, so with 7 installed, linting TS
+  files would be unsupported (pnpm reported an unmet peer dependency).
+- **Revisit when:** `typescript-eslint` supports TypeScript 7 — then upgrade both together.
