@@ -130,12 +130,18 @@ hardest logic in the app. Build unit conversion test-first.
 
 ## Current status
 
-Tech stack and simplified scope confirmed (see `docs/decisions.md`). **Next: Phase 0, step 1.**
+Tech stack and simplified scope confirmed (see `docs/decisions.md`). Steps 1–2 done.
+**Next: Phase 0, step 3.**
 
-Phase 0 steps: 1 repo + pnpm workspace + lint/format · 2 Docker Postgres · 3 Fastify skeleton
+Phase 0 steps:
 
-- `/health` + first test · 4 `@fastify/env` config + Drizzle plugin · 5 `kitchen` table + first
-  migration + seeded default kitchen + `currentKitchen` plugin · 6 test DB with per-test rollback
-- first isolation test · 7 `packages/shared` with TypeBox · 8 web skeleton (Vite, Tailwind,
-  TanStack Query, `api.ts`, i18n, `/api` proxy, Vitest + RTL) · 9 empty-kitchen screen loaded
-  from the API, reachable from phones on home Wi-Fi · 10 CI.
+1. Repo, pnpm workspace, lint and format
+2. Docker Postgres
+3. Fastify skeleton with `/health` and a first test
+4. `@fastify/env` config, Drizzle plugin and custom error handler
+5. `kitchen` table, first migration, seeded default kitchen and `currentKitchen` plugin
+6. Test DB with per-test rollback and a first isolation test
+7. `packages/shared` with TypeBox
+8. Web skeleton (Vite, Tailwind, TanStack Query, `api.ts`, i18n, `/api` proxy, Vitest and RTL)
+9. Empty-kitchen screen loaded from the API, reachable from phones on home Wi-Fi
+10. CI

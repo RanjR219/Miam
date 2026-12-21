@@ -227,3 +227,52 @@ refetching, retries and invalidation.
   code. `typescript-eslint` 8.x supports `>=4.8.4 <6.1.0`, so with 7 installed, linting TS
   files would be unsupported (pnpm reported an unmet peer dependency).
 - **Revisit when:** `typescript-eslint` supports TypeScript 7 — then upgrade both together.
+
+## D17. API tests use Fastify's `inject()`, not supertest
+
+- **Decision:** test routes with `app.inject()` on an app built by `buildApp()`, which never
+  calls `listen()`.
+- **Why:** `inject()` opens **no port and no network connection**. It builds a fake request
+  object and passes it straight into Fastify's request handling (via the `light-my-request`
+  library). The request still goes through routing, validation, hooks and serialization —
+  just without networking. Faster, and nothing to clean up.
+- **Doesn't supertest also work in memory?** Not quite — a common misunderstanding. Given
+  an app that isn't listening, supertest starts a **real server** on a random free port
+  (port 0 = "the operating system picks one"), sends a **real HTTP request** over the
+  machine's local network, then closes the server. That avoids port collisions, but it is
+  still real networking, just on your own machine.
+- **Design consequence:** an **app factory** (`src/app.ts` → `buildApp()`) separate from the
+  entry point (`src/server.ts`, the only file that listens).
+
+## D18. Error handling: Fastify's built-in error handler (no error middleware)
+
+**Does Fastify need an error middleware?** Not to work safely. Fastify has a built-in error
+handler:
+
+- An error **thrown** in a route, or a **rejected promise** from an async handler, is caught
+  automatically — no `try/catch` in every route, no `next(err)` as in Express.
+- **Validation failures** (body, params, query not matching the route's schema) become a
+  `400` response with a clear message, before the handler runs.
+- An error with a `statusCode` (e.g. `404`, `409`) is sent with that status; anything else
+  becomes `500`. Responses are JSON: `{ statusCode, error, message }`.
+- Unknown routes get a `404` from the built-in not-found handler.
+- Errors are logged by Fastify's logger (pino), `5xx` at error level.
+
+**What we add ourselves, and when:**
+
+- A small **custom error handler** (`app.setErrorHandler`) when the database arrives
+  (step 4): for `5xx` errors, log the details but send a generic message, because the
+  default response includes the original `error.message` — which for a database error could
+  reveal SQL or table names. `4xx` messages are kept, since they are meant for the client.
+- Express-style error middleware is not a Fastify concept; plugins and hooks cover it.
+
+## D19. Run TypeScript directly with Node (type stripping), no build step
+
+- **Decision:** the API runs with `node src/server.ts`. Node 26 strips TypeScript types
+  natively. `tsc --noEmit` is used only to **check** types.
+- **Why:** no `dist/` folder, no build step, no extra runner (`ts-node` / `tsx`) — the same
+  command in development, tests and production.
+- **Rules this imposes:** only "erasable" TypeScript (types that can simply be deleted) —
+  no `enum`, no `namespace`, no constructor parameter properties; use union types such as
+  `'web' | 'youtube'`. Enforced by `erasableSyntaxOnly` in `api/tsconfig.json`. Relative
+  imports include the real extension: `import { buildApp } from './app.ts'`.
