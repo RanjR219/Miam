@@ -3,8 +3,10 @@ import fastifyEnv from '@fastify/env';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { EnvSchema } from './config.ts';
 import { errorHandler } from './error-handler.ts';
+import currentKitchen from './plugins/current-kitchen.ts';
 import dbPlugin from './plugins/db.ts';
 import healthRoutes from './routes/health.ts';
+import kitchenRoutes from './routes/kitchen.ts';
 
 export interface BuildAppOptions extends FastifyServerOptions {
   /** Where to read settings from. Defaults to process.env; tests pass their own. */
@@ -25,7 +27,15 @@ export function buildApp({ env = process.env, ...fastifyOptions }: BuildAppOptio
   // app.config.DATABASE_URL), then routes (which use app.db).
   app.register(fastifyEnv, { schema: EnvSchema, data: env });
   app.register(dbPlugin);
+
   app.register(healthRoutes);
+
+  // Kitchen scope (encapsulation): every route registered in here gets request.kitchen.
+  // Recipes, cook log, etc. will be registered in this scope too.
+  app.register(async (kitchenScope) => {
+    await kitchenScope.register(currentKitchen);
+    await kitchenScope.register(kitchenRoutes);
+  });
 
   return app;
 }

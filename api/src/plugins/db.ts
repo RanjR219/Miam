@@ -2,10 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
 import postgres from 'postgres';
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import * as schema from '../db/schema/index.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
-    db: PostgresJsDatabase;
+    db: PostgresJsDatabase<typeof schema>;
   }
 }
 
@@ -21,7 +22,7 @@ async function dbPlugin(app: FastifyInstance) {
     connect_timeout: 5,
   });
 
-  app.decorate('db', drizzle(client));
+  app.decorate('db', drizzle(client, { schema }));
 
   app.addHook('onClose', async () => {
     await client.end({ timeout: 5 });

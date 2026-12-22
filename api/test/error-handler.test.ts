@@ -33,7 +33,7 @@ describe('error handler', () => {
 
   it('does not leak the original error message in the response body', async () => {
     const response = await app.inject({ method: 'GET', url: '/boom' });
-    
+
     expect(response.body).not.toContain('secret_table');
   });
 
