@@ -1,16 +1,30 @@
 import Fastify, { type FastifyServerOptions } from 'fastify';
+import fastifyEnv from '@fastify/env';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import { EnvSchema } from './config.ts';
+import { errorHandler } from './error-handler.ts';
+import dbPlugin from './plugins/db.ts';
 import healthRoutes from './routes/health.ts';
+
+export interface BuildAppOptions extends FastifyServerOptions {
+  /** Where to read settings from. Defaults to process.env; tests pass their own. */
+  env?: Record<string, unknown>;
+}
 
 /**
  * App factory: creates and configures the Fastify app, but does NOT listen on a port.
  * - server.ts calls this and then listen()s.
  * - Tests call this and send requests with app.inject() (no network).
  */
-export function buildApp(options: FastifyServerOptions = {}) {
-  // withTypeProvider: route schemas written with TypeBox also type request/reply.
-  const app = Fastify(options).withTypeProvider<TypeBoxTypeProvider>();
+export function buildApp({ env = process.env, ...fastifyOptions }: BuildAppOptions = {}) {
+  const app = Fastify(fastifyOptions).withTypeProvider<TypeBoxTypeProvider>();
 
+  app.setErrorHandler(errorHandler);
+
+  // Plugins load in registration order: config first, then the database (which reads
+  // app.config.DATABASE_URL), then routes (which use app.db).
+  app.register(fastifyEnv, { schema: EnvSchema, data: env });
+  app.register(dbPlugin);
   app.register(healthRoutes);
 
   return app;
