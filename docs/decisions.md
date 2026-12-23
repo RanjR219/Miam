@@ -276,3 +276,26 @@ handler:
   no `enum`, no `namespace`, no constructor parameter properties; use union types such as
   `'web' | 'youtube'`. Enforced by `erasableSyntaxOnly` in `api/tsconfig.json`. Relative
   imports include the real extension: `import { buildApp } from './app.ts'`.
+
+## D20. Test database: one transaction per test, rolled back
+
+- **Problem:** tests share the `miam_test` database. A row written by one test stays there
+  and changes what the next test (or the next run) sees.
+- **Decision:** every test runs inside a transaction that is rolled back afterwards.
+  `setupTestApp()` in `api/test/helpers.ts` opens **one** connection (`max: 1`), sends
+  `BEGIN` in `beforeEach` and `ROLLBACK` in `afterEach`, and hands that connection to the
+  app with `buildApp({ db })` (dependency injection, like `env`).
+- **Why one connection:** `BEGIN` only applies to the connection it was sent on. With a pool,
+  a query could run on a different connection, outside the transaction.
+- **Alternatives considered:**
+  - A new database per test: perfect isolation and real commits, but hundreds of ms per test
+    plus a template database and cleanup of leftovers.
+  - Wiping tables before each test: simple, but test files would have to run one at a time,
+    the seed must be re-inserted, and every new table must be added to the list.
+  - Swapping `app.db` after building the app (monkey-patching): no app change, but a plugin
+    that kept the old `db` would silently skip the transaction.
+- **Limits:** nothing is ever committed, so code that needs several connections or runs after
+  a commit can't be tested this way. If we need that, those few tests can use a new database.
+- **Rules for tests:** database setup goes inside `it`, `beforeEach` or a function called from
+  them — never loose in a `describe` body, which runs before `BEGIN`. Don't hard-code ids:
+  sequences are not rolled back.

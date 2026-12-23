@@ -1,12 +1,8 @@
-import { afterAll, describe, expect, it } from 'vitest';
-import { buildTestApp } from './helpers.ts';
+import { describe, expect, it } from 'vitest';
+import { setupTestApp } from './helpers.ts';
 
 describe('GET /health', () => {
-  const app = buildTestApp();
-
-  afterAll(async () => {
-    await app.close();
-  });
+  const app = setupTestApp();
 
   it('responds 200 when the database is reachable', async () => {
     const response = await app.inject({ method: 'GET', url: '/health' });

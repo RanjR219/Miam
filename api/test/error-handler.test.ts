@@ -1,9 +1,9 @@
 import Type from 'typebox';
-import { afterAll, describe, expect, it } from 'vitest';
-import { buildTestApp } from './helpers.ts';
+import { describe, expect, it } from 'vitest';
+import { setupTestApp } from './helpers.ts';
 
 describe('error handler', () => {
-  const app = buildTestApp();
+  const app = setupTestApp();
 
   app.get('/boom', async () => {
     throw new Error('relation "secret_table" does not exist');
@@ -15,10 +15,6 @@ describe('error handler', () => {
     { schema: { querystring: Type.Object({ n: Type.Number() }) } },
     async () => ({ ok: true }),
   );
-
-  afterAll(async () => {
-    await app.close();
-  });
 
   it('responds 500 with a generic message for unexpected errors', async () => {
     const response = await app.inject({ method: 'GET', url: '/boom' });
@@ -41,7 +37,6 @@ describe('error handler', () => {
     const response = await app.inject({ method: 'GET', url: '/needs-number?n=abc' });
 
     expect(response.statusCode).toBe(400);
-    // toMatchObject: check the fields we care about, ignore any others Fastify adds.
     expect(response.json()).toMatchObject({
       statusCode: 400,
       error: 'Bad Request',

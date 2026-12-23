@@ -4,10 +4,17 @@ import postgres from 'postgres';
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../db/schema/index.ts';
 
+/** Our Drizzle database type, named once so other files can use it. */
+export type Db = PostgresJsDatabase<typeof schema>;
+
 declare module 'fastify' {
   interface FastifyInstance {
-    db: PostgresJsDatabase<typeof schema>;
+    db: Db;
   }
+}
+
+export interface DbPluginOptions {
+  db?: Db;
 }
 
 /**
@@ -15,7 +22,13 @@ declare module 'fastify' {
  * Routes use `app.db` instead of importing a global client (dependency injection),
  * so tests can point the same code at the test database.
  */
-async function dbPlugin(app: FastifyInstance) {
+async function dbPlugin(app: FastifyInstance, options: DbPluginOptions) {
+  // Given a database: use it, and don't close it. Whoever opens a resource closes it.
+  if (options.db) {
+    app.decorate('db', options.db);
+    return;
+  }
+
   // postgres.js opens connections lazily, on the first query.
   const client = postgres(app.config.DATABASE_URL, {
     max: 10,
