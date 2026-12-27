@@ -130,8 +130,8 @@ hardest logic in the app. Build unit conversion test-first.
 
 ## Current status
 
-Tech stack and simplified scope confirmed (see `docs/decisions.md`). Steps 1–6 done.
-**Next: Phase 0, step 7.**
+Tech stack and simplified scope confirmed (see `docs/decisions.md`). Steps 1–7 done.
+**Next: Phase 0, step 8.**
 
 Phase 0 steps:
 

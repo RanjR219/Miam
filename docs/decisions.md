@@ -67,6 +67,64 @@ _Last updated: 2026-12-19 (D13–D15 added)_
   (can silently drift apart).
 - **Consequence:** env config uses `@fastify/env` (JSON Schema) instead of Zod. Frontend
   forms use HTML validation attributes plus the API's error responses.
+- **One source of truth:** what we share between `api` and `web` is the **TypeBox schema**,
+  and the TypeScript type is derived from it. The two sides need different things:
+  - the API route needs a **schema**, a real object that exists while the program runs, so
+    Fastify can validate input and shape responses;
+  - the web app needs a **type**, which only the TypeScript checker sees.
+
+  A plain `type` is erased when the code runs (Node strips types), so Fastify couldn't
+  validate against it. Without TypeBox you would write the shape **twice**, and nothing keeps
+  the two copies in sync:
+
+  ```ts
+  // Copy 1: JSON Schema for Fastify (exists at runtime). Someone renamed name → title here…
+  const KitchenSchema = {
+    type: 'object',
+    properties: { id: { type: 'integer' }, title: { type: 'string' } },
+    required: ['id', 'title'],
+  };
+
+  // Copy 2: TypeScript type for the code (checker only). …but forgot to update this.
+  type Kitchen = { id: number; name: string };
+
+  const kitchen: Kitchen = await api('/kitchen');
+  kitchen.name; // ✅ TypeScript is happy — but at runtime the API sends `title`, so this is undefined
+  ```
+
+  The schema and the type are two unrelated pieces of code. TypeScript can't compare a
+  JSON Schema object with a type, so the mismatch only shows up as a blank screen.
+
+  TypeBox fixes this by making the type **come from** the schema, so there is only one copy:
+
+  ```ts
+  // packages/shared/src/kitchen.ts
+  import Type, { type Static } from 'typebox';
+
+  export const Kitchen = Type.Object({ id: Type.Integer(), name: Type.String() }); // schema: exists at runtime
+  export type Kitchen = Static<typeof Kitchen>; // type: { id: number; name: string }, checker only
+  ```
+
+  ```ts
+  // api: the schema validates and shapes the response
+  app.get(
+    '/kitchen',
+    { schema: { response: { 200: Kitchen } } },
+    async (request) => request.kitchen,
+  );
+
+  // web: only the type is used
+  import type { Kitchen } from '@miam/shared';
+  const kitchen: Kitchen = await api('/kitchen');
+  ```
+
+  Now rename `name` to `title` in the schema: `Static<typeof Kitchen>` becomes
+  `{ id: number; title: string }` automatically, and TypeScript flags every `kitchen.name` in
+  both `api` and `web` before the code ever runs:
+
+  ```ts
+  kitchen.name; // ❌ Property 'name' does not exist on type '{ id: number; title: string }'
+  ```
 
 ## D5. Data access: Drizzle ORM + drizzle-kit
 
@@ -276,6 +334,10 @@ handler:
   no `enum`, no `namespace`, no constructor parameter properties; use union types such as
   `'web' | 'youtube'`. Enforced by `erasableSyntaxOnly` in `api/tsconfig.json`. Relative
   imports include the real extension: `import { buildApp } from './app.ts'`.
+- **Shared package:** `packages/shared/package.json` points `exports` straight at
+  `./src/index.ts`, so `@miam/shared` needs no build either. Node refuses to strip types
+  inside `node_modules`, but pnpm links workspace packages with a symlink and Node follows it
+  to `packages/shared/`, so it works (checked by running the real server).
 
 ## D20. Test database: one transaction per test, rolled back
 

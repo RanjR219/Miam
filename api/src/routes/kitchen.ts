@@ -1,13 +1,8 @@
-import Type from 'typebox';
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
-
-const KitchenResponse = Type.Object({
-  id: Type.Integer(),
-  name: Type.String(),
-});
+import { Kitchen } from '@miam/shared';
 
 const kitchenRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  app.get('/kitchen', { schema: { response: { 200: KitchenResponse } } }, async (request) => {
+  app.get('/kitchen', { schema: { response: { 200: Kitchen } } }, async (request) => {
     return request.kitchen;
   });
 };
