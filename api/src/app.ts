@@ -33,10 +33,15 @@ export function buildApp({ env = process.env, db, ...fastifyOptions }: BuildAppO
 
   // Kitchen scope (encapsulation): every route registered in here gets request.kitchen.
   // Recipes, cook log, etc. will be registered in this scope too.
-  app.register(async (kitchenScope) => {
-    await kitchenScope.register(currentKitchen);
-    await kitchenScope.register(kitchenRoutes);
-  });
+  // prefix: every route in here starts with /api (e.g. /kitchen → /api/kitchen), so the
+  // browser, the API, tests and production all use the same path (see the Vite proxy).
+  app.register(
+    async (kitchenScope) => {
+      await kitchenScope.register(currentKitchen);
+      await kitchenScope.register(kitchenRoutes);
+    },
+    { prefix: '/api' },
+  );
 
   return app;
 }

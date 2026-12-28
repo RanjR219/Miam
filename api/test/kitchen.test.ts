@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { kitchen } from '../src/db/schema/index.ts';
 import { setupTestApp } from './helpers.ts';
 
-describe('GET /kitchen', () => {
+describe('GET /api/kitchen', () => {
   const app = setupTestApp();
 
   it('returns the default kitchen seeded by the migrations', async () => {
-    const response = await app.inject({ method: 'GET', url: '/kitchen' });
+    const response = await app.inject({ method: 'GET', url: '/api/kitchen' });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ id: expect.any(Number), name: 'Our kitchen' });
@@ -28,7 +28,7 @@ describe('kitchen isolation', () => {
   it('ignores a kitchenId sent in the query string', async () => {
     const otherId = await addOtherKitchen();
 
-    const response = await app.inject({ method: 'GET', url: `/kitchen?kitchenId=${otherId}` });
+    const response = await app.inject({ method: 'GET', url: `/api/kitchen?kitchenId=${otherId}` });
 
     expect(response.statusCode).toBe(200);
     expect(response.json().name).toBe('Our kitchen');
@@ -39,7 +39,7 @@ describe('kitchen isolation', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/kitchen',
+      url: '/api/kitchen',
       headers: { 'x-kitchen-id': String(otherId) },
     });
 

@@ -361,3 +361,23 @@ handler:
 - **Rules for tests:** database setup goes inside `it`, `beforeEach` or a function called from
   them — never loose in a `describe` body, which runs before `BEGIN`. Don't hard-code ids:
   sequences are not rolled back.
+
+## D21. Web talks to the API through a same-origin `/api` proxy (no CORS)
+
+- **Problem:** the page (Vite, port 5173) and the API (port 3000) are different origins, so
+  the browser blocks the page from reading API responses (same-origin policy). On a phone,
+  `127.0.0.1` means the phone itself, so a hard-coded API address can't work there either.
+- **Decision:** the web code calls relative paths such as `fetch('/api/kitchen')`. In
+  development the Vite dev server is a **reverse proxy**: it forwards every `/api/...`
+  request, path unchanged, to `http://127.0.0.1:3000`. The browser only ever sees one
+  origin, so no CORS is needed. In production the host does the same job (one domain,
+  `/api` routed to the API), chosen in Phase 3.
+- **The API's routes live under `/api` themselves** (Fastify `prefix: '/api'` on the kitchen
+  scope), so the browser, the API, tests, `curl` and production all use the same path; the
+  proxy needs no rewrite rule. `/health` stays at the root: it is for uptime checks, not the
+  app.
+- **Security:** the API keeps listening on `127.0.0.1` only. When phones need access
+  (Phase 0, step 9), only Vite is opened to the Wi-Fi, never the API, which has no auth yet.
+- **Alternatives:** CORS on the API with an absolute API URL (two ports open on the Wi-Fi,
+  and the allowed origins change whenever the Mac's Wi-Fi address does); the API serving the
+  built web app (no hot reload in development).
