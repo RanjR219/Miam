@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@miam/shared": "workspace:*",
+    "@tanstack/react-query": "^5.108.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
