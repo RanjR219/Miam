@@ -27,6 +27,8 @@ cooking from what's in the pantry, and turning a weekly plan into a shopping lis
 - Units: **cups and spoons** (cup, tbsp, tsp) plus counts ("2 onions") and pinches.
 - Language: **English only** for now; keep UI strings out of components so French can come later.
 - Pantry stores **quantities**, not just have/don't have.
+- Design (look, sizes, colours, navigation, cooking mode): see `docs/design.md`. Discuss
+  design changes with research before finalising them.
 
 ## Tech stack
 
@@ -81,6 +83,7 @@ Based on what we **actually cook**, not on every saved recipe.
 
 - **user**, **kitchen_member** (user_id, kitchen_id, role), **invite** (token, expires_at),
   **session** — Phase 3; then recipe `created_by` and cook_log `cooked_by` (nullable until then)
+- **recipe photo** (stored in file storage, not Postgres; the recipe keeps a reference) — Phase 1b
 - **pantry_item** (ingredient_id, quantity, unit) — Phase 4
 - **meal_plan_entry** (date, meal lunch/dinner, recipe_id), **shopping_list_item**
   (ingredient_id, quantity, unit, checked — plan minus pantry) — Phase 5
@@ -119,6 +122,7 @@ structure. The user always reviews before saving.
 | --------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | 0. Foundations        | Repo, Docker Postgres, Fastify + React skeletons, default kitchen + `currentKitchen`, test DB, CI | App runs locally; we open the empty kitchen on our phones over Wi-Fi; CI green |
 | 1. Recipe library     | Add by paste/typing with structured form + ingredient parser; view, edit, tags, search            | All our usual recipes are in the app                                           |
+| 1b. Recipe photos     | Upload a photo per recipe; file storage; shrink large phone photos; pastel placeholder otherwise  | Our favourite recipes have photos                                              |
 | 2. Cook log & staples | "I cooked this" (daily history), last cooked / times cooked, staples list from what we cook       | We can see what we cooked this week and what we always need                    |
 | 3. Accounts & deploy  | Sign up / log in / log out, invite partner by link, choose host, first deploy                     | We both log in on our phones and see the same kitchen                          |
 | 4. What can I cook?   | Pantry with quantities; recipes ranked by % of ingredients on hand, missing items shown           | Entering fridge contents gives a useful ranked list                            |
@@ -132,7 +136,7 @@ hardest logic in the app. Build unit conversion test-first.
 ## Current status
 
 Tech stack and simplified scope confirmed (see `docs/decisions.md`). Steps 1–8 done.
-**Next: design discussion (research-backed, Rjn decides), then Phase 0, step 9.**
+Design decided (see `docs/design.md`). **Next: Phase 0, step 9.**
 
 Phase 0 steps:
 
