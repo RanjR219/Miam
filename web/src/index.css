@@ -1,0 +1,2 @@
+/* Loads Tailwind: its reset (preflight) and every utility class we use in src/. */
+@import 'tailwindcss';
