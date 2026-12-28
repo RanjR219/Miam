@@ -4,7 +4,7 @@ A record of what we chose, why, what else we considered, and when we'd revisit i
 This is a lightweight form of **Architecture Decision Records (ADRs)**: when a decision
 changes, add a new dated entry instead of rewriting history.
 
-_Last updated: 2026-12-19 (D13–D15 added)_
+_Last updated: 2026-12-28 (D22–D24 added)_
 
 ## Summary
 
@@ -24,6 +24,7 @@ _Last updated: 2026-12-19 (D13–D15 added)_
 | Adding recipes | Copy-paste / typing into a structured form + ingredient-line parser. No scraping. |
 | Scope (now)    | One default kitchen; recipes, cook log, staples. Everything else later.           |
 | Shared code    | `packages/shared`: TypeBox schemas and types used by both `api` and `web`         |
+| UI strings     | react-i18next, English only for now (`web/src/locales/en.json`)                   |
 
 ---
 
@@ -381,3 +382,56 @@ handler:
 - **Alternatives:** CORS on the API with an absolute API URL (two ports open on the Wi-Fi,
   and the allowed origins change whenever the Mac's Wi-Fi address does); the API serving the
   built web app (no hot reload in development).
+
+## D22. Fetch wrapper `api<T>()` and one `queryOptions` object per resource
+
+- **Problem:** `fetch` does not throw on 404 or 500, `response.json()` returns `any`, and the
+  same request code would be copied into every screen.
+- **Decision:** every request goes through `api<T>(path)` in `web/src/api.ts`. It throws an
+  `ApiError` (with `status`) for any non-2xx response, using the API's `{ message }` when the
+  body is JSON and the status text otherwise, and returns the body typed as `T`.
+- **The type is a promise, not a check:** `T` is not verified at runtime. That is safe
+  because we own both sides: every API route validates its response against the shared
+  TypeBox schema (D4), so a mismatch fails on the server first.
+- **Queries:** each resource has one `queryOptions({ queryKey, queryFn })` object (e.g.
+  `kitchenQuery` in `web/src/queries/kitchen.ts`). Components call `useQuery(kitchenQuery)`;
+  code outside components reuses the same key for `invalidateQueries` or prefetching. The
+  key is written once, so a typo like `['kitchens']` can't silently split the cache.
+- **Alternatives:** checking every response in the browser with TypeBox `Value.Check`
+  (repeats what the API guarantees; worth it later for APIs we don't control, such as
+  YouTube in Phase 7); a fetch library such as ky or axios (overlaps with TanStack Query's
+  retries); custom hooks like `useKitchen()` (can't be used outside components, so keys get
+  repeated).
+
+## D23. UI strings: react-i18next from the start, English only
+
+- **Problem:** CLAUDE.md asks for UI strings to stay out of components so French can come
+  later. Strings written into JSX must be hunted down one by one when a language is added,
+  and sentences with numbers need whole-sentence translations and plural rules.
+- **Decision:** i18next with react-i18next now, with one language. Strings live in
+  `web/src/locales/en.json`; components call `t('key')`. Plurals use i18next's `_one` /
+  `_other` keys, which follow the browser's `Intl.PluralRules`. `i18next.d.ts` declares the
+  keys from `en.json`, so an unknown key is a compile error.
+- **Adding French later** means adding `fr.json` with the same keys; components don't change.
+- **Not in scope:** this translates only the app's own text. Recipes are user content in the
+  database; translating them would be a separate machine-translation feature, and
+  ingredient names in several languages belong with the ingredient catalog (Phase 6).
+- **Alternatives:** a plain `strings.ts` object (no dependency, but every component changes
+  when the library arrives, and plurals are hand-written); our own small `t()` (rebuilds part
+  of the library only to replace it).
+
+## D24. Web tests: Vitest with jsdom, `fetch` stubbed
+
+- **Decision:** web tests run in Vitest with `environment: 'jsdom'`, configured in
+  `web/vite.config.ts` so tests use the same plugins as the app. Components are tested with
+  React Testing Library, finding elements by role (what the user and screen readers see), not
+  by tag or class. `fetch` is replaced per test with `vi.stubGlobal`, so web tests need no
+  running API or database.
+- **Why jsdom:** the most complete simulated DOM and the one most examples assume. It is the
+  slowest simulated option (most of the web test time is environment setup), which does not
+  matter at our size.
+- **Limits:** jsdom has no layout or painting, so it can't test sizes, visibility through
+  CSS or real touch gestures.
+- **Alternatives:** happy-dom (faster, more gaps); Vitest Browser Mode with Playwright (a real
+  browser; heavier setup and CI, worth it later for layout or gesture tests); MSW to fake
+  the network (worth it once many screens need fake responses).

@@ -36,6 +36,7 @@ Why each choice was made: see `docs/decisions.md` (update it when a decision cha
 | ------------ | ---------------------------------------------------------------------------------------------- |
 | Frontend     | React + TypeScript, Vite, Tailwind CSS (mobile-first)                                          |
 | Server state | TanStack Query; all requests go through one `fetch` wrapper (`web/src/api.ts`)                 |
+| UI strings   | react-i18next, English only for now; strings in `web/src/locales/en.json`                      |
 | Backend      | Node 26 LTS + TypeScript, Fastify                                                              |
 | Validation   | Fastify built-in JSON Schema; schemas + types with TypeBox. **No Zod.** Env via `@fastify/env` |
 | Data access  | Drizzle ORM + `drizzle-kit` migrations                                                         |
@@ -130,8 +131,8 @@ hardest logic in the app. Build unit conversion test-first.
 
 ## Current status
 
-Tech stack and simplified scope confirmed (see `docs/decisions.md`). Steps 1–7 done.
-**Next: Phase 0, step 8.**
+Tech stack and simplified scope confirmed (see `docs/decisions.md`). Steps 1–8 done.
+**Next: design discussion (research-backed, Rjn decides), then Phase 0, step 9.**
 
 Phase 0 steps:
 
