@@ -135,8 +135,9 @@ hardest logic in the app. Build unit conversion test-first.
 
 ## Current status
 
-Tech stack and simplified scope confirmed (see `docs/decisions.md`). Steps 1–8 done.
-Design decided (see `docs/design.md`). **Next: Phase 0, step 9.**
+Tech stack and simplified scope confirmed (see `docs/decisions.md`). Design decided (see
+`docs/design.md`). Steps 1–9 done: the kitchen opens on our phones over home Wi-Fi with
+`pnpm --filter @miam/web dev:phone`. **Next: Phase 0, step 10 (CI).**
 
 Phase 0 steps:
 

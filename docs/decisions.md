@@ -379,6 +379,10 @@ handler:
   app.
 - **Security:** the API keeps listening on `127.0.0.1` only. When phones need access
   (Phase 0, step 9), only Vite is opened to the Wi-Fi, never the API, which has no auth yet.
+- **Opening Vite is opt-in** (secure by default): `pnpm --filter @miam/web dev` stays on
+  `localhost`; `pnpm --filter @miam/web dev:phone` (`vite --host`) listens on the Wi-Fi.
+  While it runs, anyone on that network can reach the app and, through the proxy, the API's
+  `/api` routes. Use it on home Wi-Fi only, never on public networks, until auth exists.
 - **Alternatives:** CORS on the API with an absolute API URL (two ports open on the Wi-Fi,
   and the allowed origins change whenever the Mac's Wi-Fi address does); the API serving the
   built web app (no hot reload in development).

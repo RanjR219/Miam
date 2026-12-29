@@ -1,12 +1,7 @@
 /* Loads Tailwind: its reset (preflight) and every utility class we use in src/. */
 @import 'tailwindcss';
-/* Nunito, served from our own app (docs/design.md, decision 6). */
 @import '@fontsource-variable/nunito';
 
-/*
- * Our colours (docs/design.md). Each name has a light and a dark value; the phone's
- * light/dark setting picks one. Every text colour passes 7:1 on its background.
- */
 :root {
   color-scheme: light dark;
 
@@ -70,7 +65,7 @@
 }
 
 @layer base {
-  /* Planning-mode body text: 18px, line height about 1.5 (docs/design.md, decision 3). */
+  /* Planning-mode body text: 18px, line height about 1.5). */
   body {
     @apply bg-page font-sans text-lg text-ink antialiased;
   }
