@@ -1,6 +1,5 @@
-import { useTranslation } from 'react-i18next';
+import { KitchenScreen } from './screens/KitchenScreen.tsx';
 
 export function App() {
-  const { t } = useTranslation();
-  return <h1>{t('appName')} 🍲</h1>;
+  return <KitchenScreen />;
 }

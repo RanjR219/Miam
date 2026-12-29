@@ -1,3 +1,11 @@
 {
-  "appName": "Miam"
+  "kitchen": {
+    "loading": "Opening your kitchen…",
+    "error": {
+      "title": "Couldn't reach your kitchen.",
+      "hint": "Check that the API is running, then try again.",
+      "retry": "Try again"
+    },
+    "empty": "No recipes yet. Your saved recipes will live here."
+  }
 }
