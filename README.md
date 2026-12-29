@@ -4,19 +4,19 @@
 Save recipes, remember what you've cooked, cook from what's in the pantry,
 and turn a weekly plan into a shopping list.
 
-> **Status:** in active development. Foundations (Phase 0) are almost complete; 
+> **Status:** in active development. Foundations (Phase 0) are almost complete;
 
 ## What it will do
 
-| Feature                | Description                                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| **Recipe library**     | Paste or type a recipe;|
-| **Cook log & staples** | "I cooked this", plus a staples list computed from what we actually cook           |
-| **Accounts & sharing** | Sign up, invite a partner by link, share one kitchen                               |
-| **What can I cook?**   | Enter the pantry; recipes ranked by the share of ingredients on hand               |
-| **Plan & shop**        | Weekly planner; shopping list = plan minus pantry, with units combined             |
-| **Nutrition**          | Calories and macros per recipe and per week                                        |
-| **Add-ons**            | Import from links or with AI, offline-ready PWA                                    |
+| Feature                | Description                                                              |
+| ---------------------- | ------------------------------------------------------------------------ |
+| **Recipe library**     | Paste or type a recipe;                                                  |
+| **Cook log & staples** | "I cooked this", plus a staples list computed from what we actually cook |
+| **Accounts & sharing** | Sign up, invite a partner by link, share one kitchen                     |
+| **What can I cook?**   | Enter the pantry; recipes ranked by the share of ingredients on hand     |
+| **Plan & shop**        | Weekly planner; shopping list = plan minus pantry, with units combined   |
+| **Nutrition**          | Calories and macros per recipe and per week                              |
+| **Add-ons**            | Import from links or with AI, offline-ready PWA                          |
 
 The app must work fully without AI; AI import is an optional add-on.
 
@@ -31,7 +31,6 @@ The app must work fully without AI; AI import is an optional add-on.
 | Testing   | Vitest, React Testing Library, a real Postgres test database                  |
 | Tooling   | pnpm workspaces (monorepo), ESLint, Prettier, GitHub Actions CI               |
 
-
 ## Project structure
 
 ```
@@ -41,7 +40,6 @@ miam/
   packages/shared/  TypeBox schemas and types used by both api and web
   docs/             Architecture decision records
 ```
-
 
 ## Running it locally
 
