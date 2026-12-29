@@ -1,2 +1,77 @@
 /* Loads Tailwind: its reset (preflight) and every utility class we use in src/. */
 @import 'tailwindcss';
+/* Nunito, served from our own app (docs/design.md, decision 6). */
+@import '@fontsource-variable/nunito';
+
+/*
+ * Our colours (docs/design.md). Each name has a light and a dark value; the phone's
+ * light/dark setting picks one. Every text colour passes 7:1 on its background.
+ */
+:root {
+  color-scheme: light dark;
+
+  --page: #fff8f3;
+  --ink: #3b1e14;
+  --ink-soft: #6e4a3c;
+
+  --peach: #fde6db;
+  --peach-ink: #4a1b0c;
+  --mint: #ddf3ea;
+  --mint-ink: #0b3b2e;
+  --butter: #fcefd2;
+  --butter-ink: #422706;
+  --lavender: #ecebfd;
+  --lavender-ink: #26215c;
+
+  --accent: #c2410c;
+  --accent-edge: #8a2e08;
+  --on-accent: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1a1412;
+    --ink: #f5ece7;
+    --ink-soft: #c9b4aa;
+
+    --peach: #3b241b;
+    --peach-ink: #fad9cb;
+    --mint: #14302a;
+    --mint-ink: #c4eedf;
+    --butter: #352a14;
+    --butter-ink: #f7e3b5;
+    --lavender: #25233f;
+    --lavender-ink: #dcdafb;
+
+    --accent: #f2875a;
+    --accent-edge: #b85a33;
+    --on-accent: #1a1412;
+  }
+}
+
+/* Turns the colours above into Tailwind classes: bg-peach, text-ink, border-accent-edge… */
+@theme inline {
+  --font-sans: 'Nunito Variable', system-ui, sans-serif;
+
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-peach: var(--peach);
+  --color-peach-ink: var(--peach-ink);
+  --color-mint: var(--mint);
+  --color-mint-ink: var(--mint-ink);
+  --color-butter: var(--butter);
+  --color-butter-ink: var(--butter-ink);
+  --color-lavender: var(--lavender);
+  --color-lavender-ink: var(--lavender-ink);
+  --color-accent: var(--accent);
+  --color-accent-edge: var(--accent-edge);
+  --color-on-accent: var(--on-accent);
+}
+
+@layer base {
+  /* Planning-mode body text: 18px, line height about 1.5 (docs/design.md, decision 3). */
+  body {
+    @apply bg-page font-sans text-lg text-ink antialiased;
+  }
+}

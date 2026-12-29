@@ -104,8 +104,20 @@ So the app has **two situations**:
   feedback); the look itself is our own.
 - **Sources:** Nielsen Norman Group on animation duration; Material dark theme guidance on
   softer colours on dark backgrounds.
-- **Exact colours** are chosen when we build the first screen, and checked against the
-  contrast rules above.
+- **Colours** (chosen 2026-12-29; they live in `web/src/index.css`). Every text colour
+  was checked with the WCAG formula:
+
+  | Name      | Light (text)             | Dark (text)           | Contrast (light / dark) |
+  | --------- | ------------------------ | --------------------- | ----------------------- |
+  | Page      | `#FFF8F3` (`#3B1E14`)    | `#1A1412` (`#F5ECE7`) | 14.5 / 15.6             |
+  | Soft text | `#6E4A3C` on page        | `#C9B4AA` on page     | 7.4 / 9.2               |
+  | Peach     | `#FDE6DB` (`#4A1B0C`)    | `#3B241B` (`#FAD9CB`) | 12.1 / 10.9             |
+  | Mint      | `#DDF3EA` (`#0B3B2E`)    | `#14302A` (`#C4EEDF`) | 10.8 / 11.2             |
+  | Butter    | `#FCEFD2` (`#422706`)    | `#352A14` (`#F7E3B5`) | 12.1 / 11.1             |
+  | Lavender  | `#ECEBFD` (`#26215C`)    | `#25233F` (`#DCDAFB`) | 12.3 / 11.1             |
+  | Accent    | tomato `#C2410C` (white) | `#F2875A` (`#1A1412`) | 5.2 / 7.3               |
+
+  The accent is only for buttons (AA, 4.5 : 1), never for long text.
 
 ## 7. Photos
 
