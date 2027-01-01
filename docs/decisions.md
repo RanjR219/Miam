@@ -4,7 +4,7 @@ A record of what we chose, why, what else we considered, and when we'd revisit i
 This is a lightweight form of **Architecture Decision Records (ADRs)**: when a decision
 changes, add a new dated entry instead of rewriting history.
 
-_Last updated: 2026-12-28 (D22–D24 added)_
+_Last updated: 2026-12-29 (D25 added)_
 
 ## Summary
 
@@ -439,3 +439,30 @@ handler:
 - **Alternatives:** happy-dom (faster, more gaps); Vitest Browser Mode with Playwright (a real
   browser; heavier setup and CI, worth it later for layout or gesture tests); MSW to fake
   the network (worth it once many screens need fake responses).
+
+## D25. CI: "Build and test" on GitHub Actions, four jobs, Postgres service container
+
+- **Problem:** checks only ran when we remembered to run them, on a laptop that already has
+  `node_modules`, a running Postgres and a `.env`. A fresh clone could fail without us knowing.
+- **Decision:** `.github/workflows/ci.yml` (named "Build and test") runs on every push to
+  `main` and every pull request. Four jobs, each on its own fresh Ubuntu machine:
+  **Formatting**, **Lint** and **Types** run at the same time; **Tests** waits for all three
+  (`needs:`), so a broken format never costs a database run ("fail fast"). GitHub draws the
+  jobs as a map, so a failure shows as one red box without opening logs.
+- **Shared setup:** `.github/actions/setup/action.yml` is a composite action (a reusable
+  group of steps): install pnpm (from `packageManager`) and Node (from `.tool-versions`),
+  then `pnpm install --frozen-lockfile`. Each job calls it, so versions change in one place.
+- **Database:** only the Tests job gets a service container (`postgres:18-alpine`) that
+  creates `miam_test` directly; `DATABASE_URL` / `TEST_DATABASE_URL` are set in the
+  workflow, since there is no `.env`. The tests migrate the database themselves. The CI
+  password is throwaway; real secrets go in GitHub Secrets (Phase 3).
+- **Safety:** `permissions: contents: read` (least privilege), timeouts per job, and older
+  runs on the same branch are cancelled.
+- **Cost:** each job installs packages separately (about 20–30 s each, cached); fine within
+  GitHub's free minutes.
+- **Keep in sync:** the Postgres image version lives in both `docker-compose.yml` and
+  `ci.yml`; change them together.
+- **Alternatives:** one job with all steps (fastest, but a list instead of a map); four jobs
+  all at once (Tests runs even when formatting fails); `docker compose up -d --wait` in CI
+  (one source of truth, but needs a `.env`); the runner's pre-installed Postgres (version
+  not ours to choose).

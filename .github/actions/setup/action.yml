@@ -1,0 +1,18 @@
+name: Set up Node and pnpm
+description: Installs pnpm and Node, then the project's packages from the lockfile.
+
+runs:
+  using: composite
+  steps:
+    - name: Install pnpm
+      uses: pnpm/action-setup@v4
+
+    - name: Install Node
+      uses: actions/setup-node@v6
+      with:
+        node-version-file: .tool-versions
+        cache: pnpm
+
+    - name: Install packages
+      shell: bash
+      run: pnpm install --frozen-lockfile

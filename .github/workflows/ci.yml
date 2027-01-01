@@ -1,4 +1,4 @@
-name: CI
+name: Build and test
 
 on:
   push:
@@ -13,7 +13,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  format:
+    name: Formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Check formatting
+        run: pnpm format:check
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Find code problems
+        run: pnpm lint
+
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Check types
+        run: pnpm typecheck
+
+  test:
+    name: Tests
+    needs: [format, lint, types]
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -38,20 +70,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .tool-versions
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm format:check
-
-      - run: pnpm lint
-
-      - run: pnpm typecheck
-
-      - run: pnpm test
+      - uses: ./.github/actions/setup
+      - name: Run tests
+        run: pnpm test
