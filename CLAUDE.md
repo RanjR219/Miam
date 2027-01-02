@@ -111,8 +111,11 @@ structure. The user always reviews before saving.
   an **Ingredients** box (one line per ingredient) and a **Steps** box (one step per line).
 - **AI import:** paste the whole recipe; the API asks Claude for a `RecipeDraft` (JSON) that
   fills the form, e.g. `"2 cups rice, rinsed"` -> quantity 2, unit cup, ingredient rice, note
-  rinsed. Units: cup, tbsp, tsp, g, ml, count, pinch (fixed set). For a range ("3-4 tbsp") use
-  the bigger number and keep "3-4" in the note.
+  rinsed. Units: cup, tbsp, tsp, g, kg, ml, count, pinch (fixed set). For a range ("3-4 tbsp") use
+  the bigger number and keep "3-4" in the note. Ingredients are one flat list: a heading such as
+  "For the Sauce" goes in the note. Anything missing is `null`, never a guess.
+- **Source link, source type and tags are always entered by the user**, never by Claude. The
+  recipe page shows the source link.
 - **How it runs:** the API runs the `claude` CLI on the Mac for now; replaced by the Claude API
   (separate billing) when we deploy in Phase 3. Pasted text is untrusted: no tools, and the
   reply is validated against the schema. Tests and CI use a fake importer. See D26.

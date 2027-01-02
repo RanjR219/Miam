@@ -476,6 +476,11 @@ handler:
   Rules for all of that are long and still miss cases.
 - **Decision:** the user pastes a whole recipe; the API asks Claude for a `RecipeDraft` as JSON;
   the user reviews it in the form and saves. No rule parser.
+- **The draft:** title, servings, ingredients (name, quantity, unit, note) and steps. Missing
+  values are `null`, never guessed. Ingredients are one flat list, and a heading such as "For
+  the Sauce" goes in the note (simpler than storing groups).
+- **Entered by the user, not Claude:** source link, source type and tags. The recipe page shows
+  the source link.
 - **Works without AI:** the same form can be filled in by hand, so a failed or missing Claude
   never blocks adding a recipe.
 - **How it runs now:** the API runs the `claude` CLI in print mode with `--json-schema`. TypeBox
