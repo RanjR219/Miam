@@ -4,7 +4,7 @@ A record of what we chose, why, what else we considered, and when we'd revisit i
 This is a lightweight form of **Architecture Decision Records (ADRs)**: when a decision
 changes, add a new dated entry instead of rewriting history.
 
-_Last updated: 2026-12-29 (D25 added)_
+_Last updated: 2027-01-02 (D26 added, changes D14)_
 
 ## Summary
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-29 (D25 added)_
 | Tests          | Vitest everywhere; React Testing Library; real Postgres test database for the API |
 | Tooling        | pnpm workspaces, asdf, ESLint + Prettier, Git + GitHub, GitHub Actions CI         |
 | Hosting        | Managed host + managed Postgres, chosen in Phase 3 with auth (not before)         |
-| Adding recipes | Copy-paste / typing into a structured form + ingredient-line parser. No scraping. |
+| Adding recipes | Paste, then AI import fills a form to review; or fill it in by hand. No scraping. |
 | Scope (now)    | One default kitchen; recipes, cook log, staples. Everything else later.           |
 | Shared code    | `packages/shared`: TypeBox schemas and types used by both `api` and `web`         |
 | UI strings     | react-i18next, English only for now (`web/src/locales/en.json`)                   |
@@ -251,6 +251,8 @@ refetching, retries and invalidation.
 
 ## D14. Adding recipes: paste into a structured form, no scraping (for now)
 
+_The ingredient-line parser was replaced by AI import: see D26. The rest still applies._
+
 - **Decision:** recipes are copy-pasted or typed. The app gives structure: a form with
   title, source link, source type, servings, tags, an **Ingredients** box (one per line) and
   a **Steps** box (one per line). An **ingredient-line parser** turns each line into
@@ -466,3 +468,31 @@ handler:
   all at once (Tests runs even when formatting fails); `docker compose up -d --wait` in CI
   (one source of truth, but needs a `.env`); the runner's pre-installed Postgres (version
   not ours to choose).
+
+## D26. AI import in Phase 1 instead of a rule-based ingredient parser (2027-01-02)
+
+- **Problem:** real recipes we cook are messier than the parser plan assumed: amount before or
+  after the name, ranges, `½`, two measurements on one line, Hindi names, and section headings.
+  Rules for all of that are long and still miss cases.
+- **Decision:** the user pastes a whole recipe; the API asks Claude for a `RecipeDraft` as JSON;
+  the user reviews it in the form and saves. No rule parser.
+- **Works without AI:** the same form can be filled in by hand, so a failed or missing Claude
+  never blocks adding a recipe.
+- **How it runs now:** the API runs the `claude` CLI in print mode with `--json-schema`. TypeBox
+  schemas are JSON Schema, so one schema tells Claude what to return, validates the reply and
+  gives the frontend its types.
+- **Choosing a model:** the UI offers a short list (such as Haiku, Sonnet, Opus). The list lives
+  on the server and the route rejects anything else, so a client can't pass its own CLI value.
+  The default is chosen after comparing models on our own recipes.
+- **Safety:** pasted text may contain hidden instructions (prompt injection), so Claude gets no
+  tools, the CLI is started without a shell, the reply is validated, and nothing is saved until
+  the user has reviewed it.
+- **Limits:** takes seconds (10 s for 3 lines with Opus in a first try), so it needs a loading
+  message and a time limit; can make mistakes; works only on a Mac logged in to Claude and uses
+  that login's usage limits; recipe text is sent to Anthropic.
+- **From Phase 3:** swap the CLI for the Claude API (an API key, separate billing) behind the
+  same `import(input) -> RecipeDraft` interface.
+- **Tests:** a fake importer is passed in, so CI needs no Claude login.
+- **Alternatives:** rule parser (instant, free and predictable, but weak on messy lines); AI with
+  the rule parser as backup (two things to maintain); AI only (no way to add recipes when Claude
+  is unavailable).

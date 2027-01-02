@@ -61,3 +61,5 @@ pnpm test        # API and web tests
 pnpm typecheck
 pnpm lint
 ```
+
+![Build and test](https://github.com/RanjR219/Miam/actions/workflows/ci.yml/badge.svg)
